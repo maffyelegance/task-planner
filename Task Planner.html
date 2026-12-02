@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Task Planner</title>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&family=Playfair+Display:ital,wght@1,600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#F6F2F2;--card:#fff;--ink:#5F6573;--c1:#708994;--c2:#A4BDC2;--c3:#DED5D5;--c4:#CCB3BC;--c5:#B8949F;--c6:#5F6573;--line:#E3DADC;--soft:#EFE9E9;--on:#5F6573;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#2A2D35;--card:#353945;--ink:#E8E3E5;--c3:#4A4F5C;--line:#4A4F5C;--soft:#3E4350}}
+:root[data-theme="dark"]{--bg:#2A2D35;--card:#353945;--ink:#E8E3E5;--c3:#4A4F5C;--line:#4A4F5C;--soft:#3E4350}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 14px/1.4 Montserrat,system-ui,sans-serif}
+.wrap{max-width:980px;margin:0 auto;padding:14px 14px 40px}
+header{background:#5F6573;color:#fff;border-radius:18px;text-align:center;padding:22px 12px 16px}
+h1{margin:0;font:italic 600 clamp(30px,7vw,46px) "Playfair Display",Georgia,serif;letter-spacing:.04em}
+header p{margin:4px 0 0;font-size:12px;color:#DED5D5}
+nav{display:flex;gap:6px;margin:14px 0;overflow-x:auto}
+nav button{flex:1;min-width:92px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:10px 12px;font:600 13px Montserrat,sans-serif;cursor:pointer}
+nav button.on{background:var(--c1);color:#fff;border-color:var(--c1)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+input,select{font:500 13px Montserrat,sans-serif;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:9px 10px;min-width:0}
+input.t{flex:1 1 200px}
+.btn{background:var(--c5);color:#fff;border:0;border-radius:10px;padding:10px 16px;font:700 13px Montserrat,sans-serif;cursor:pointer}
+.task{display:grid;grid-template-columns:auto 1fr auto;gap:6px 10px;align-items:center;padding:11px 0;border-top:1px solid var(--line)}
+.task:first-child{border-top:0}
+.task .ti{font-weight:600;cursor:pointer}.done .ti{text-decoration:line-through;opacity:.55}
+.meta{grid-column:2/4;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.chip{border-radius:999px;padding:3px 10px;font-size:11px;font-weight:700;background:var(--c3);color:var(--on)}
+.High{background:var(--c5);color:#fff}.Medium{background:var(--c4);color:#5F6573}.Low{background:var(--c2);color:#5F6573}
+.over{background:var(--c5);color:#fff}.today{background:var(--c4);color:#5F6573}.soon{background:var(--c3)}.ok{background:var(--c2);color:#5F6573}
+.x{background:none;border:0;color:var(--c5);font-size:18px;cursor:pointer}
+input[type=checkbox]{width:20px;height:20px;accent-color:#B8949F}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:12px}
+.kpi{border-radius:14px;overflow:hidden;background:var(--card);border:1px solid var(--line);text-align:center}
+.kpi b{display:block;padding:6px;font-size:11px;color:#fff}.kpi span{display:block;padding:12px 0;font:italic 600 34px "Playfair Display",Georgia,serif}
+.bar{height:10px;border-radius:9px;background:var(--soft);overflow:hidden}.bar i{display:block;height:100%;background:var(--c5)}
+.hearts{text-align:center;color:var(--c5);font-weight:700;letter-spacing:2px;padding:6px 0}
+.grid7{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+.day h4{margin:0 0 6px;font-size:12px;background:var(--c1);color:#fff;border-radius:8px;padding:6px;text-align:center}
+.day.now h4{background:var(--c5)}.day p{margin:5px 0;font-size:12px}.day small{color:var(--c1);font-weight:700}
+.hab{overflow-x:auto}.hab table{border-collapse:collapse;font-size:11px}.hab td,.hab th{padding:3px;text-align:center}.hab td:first-child{text-align:left;white-space:nowrap;padding-right:10px;font-weight:600}
+.empty{opacity:.6;text-align:center;padding:18px}
+</style></head><body><div class="wrap">
+<header><h1>Task Planner</h1><p>Plan your days, track your tasks, and celebrate your progress</p></header>
+<nav id="nav"></nav><div id="app"></div>
+<p class="empty" style="font-size:11px">Your tasks are saved in this browser only.</p></div>
+<script>
+const CATS=["Home","Work","School","Self-Care","Errands","Finance","Social","Other"],PRI=["High","Medium","Low"],ST=["Not Started","In Progress","Waiting","Done"];
+const $=s=>document.querySelector(s),pad=n=>String(n).padStart(2,"0");
+const iso=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+const today=()=>{const d=new Date();d.setHours(0,0,0,0);return d};
+const add=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
+const diff=s=>Math.round((new Date(s+"T00:00")-today())/864e5);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const opts=(a,v)=>a.map(x=>`<option${x===v?" selected":""}>${x}</option>`).join("");
+let S=null;try{S=JSON.parse(localStorage.getItem("tp-v1"))}catch(e){}
+if(!S){const mk=(t,c,p,s,o)=>({id:Math.random().toString(36).slice(2),title:t,cat:c,pri:p,status:s,due:iso(add(today(),o))});
+S={tasks:[mk("Finish monthly sales report","Work","High","In Progress",-2),mk("Pay electricity bill","Finance","High","Done",-4),mk("Grocery shopping","Errands","Medium","Not Started",0),mk("Team meeting prep","Work","Medium","In Progress",1),mk("Book dentist appointment","Self-Care","Medium","Not Started",2),mk("Study for midterm exam","School","High","In Progress",3),mk("Buy birthday gift for Ana","Social","Medium","Not Started",4),mk("Clean and organize closet","Home","Low","Not Started",5),mk("Review monthly budget","Finance","Medium","Not Started",7),mk("Plan holiday trip","Other","Low","Waiting",12)],
+habits:[{n:"Drink 8 glasses of water",d:{}},{n:"Workout 30 minutes",d:{}},{n:"Read 10 pages",d:{}}]};
+S.habits.forEach((h,i)=>{for(let k=0;k<12;k++)if((k*(i+2)+i)%3)h.d[iso(add(today(),-k))]=1})}
+const save=()=>{try{localStorage.setItem("tp-v1",JSON.stringify(S))}catch(e){}};
+let tab="tasks",flt="All",wk=0;
+function alert_(t){if(t.status==="Done")return["✔ Done","soon"];if(!t.due)return["","soon"];const d=diff(t.due);
+return d<0?["⚠ Overdue","over"]:d===0?["● Due today","today"]:d<=3?["◔ Due soon","soon"]:["✿ On track","ok"]}
+const fmt=s=>new Date(s+"T00:00").toLocaleDateString(undefined,{month:"short",day:"numeric"});
+function tasksV(){const L=S.tasks.filter(t=>flt==="All"||t.status===flt).sort((a,b)=>(a.due||"9")>(b.due||"9")?1:-1);
+return `<div class="card"><div class="row"><input class="t" id="nt" placeholder="Add a new task…"><select id="nc">${opts(CATS)}</select><select id="np">${opts(PRI,"Medium")}</select><input type="date" id="nd"><button class="btn" data-a="add">Add</button></div></div>
+<div class="card"><div class="row" style="margin-bottom:6px"><b>Filter</b><select data-a="flt">${opts(["All",...ST],flt)}</select></div>
+${L.length?L.map(t=>{const a=alert_(t);return `<div class="task${t.status==="Done"?" done":""}"><input type="checkbox" data-a="chk" data-id="${t.id}"${t.status==="Done"?" checked":""}><span class="ti" data-a="edit" data-id="${t.id}">${esc(t.title)}</span><button class="x" data-a="del" data-id="${t.id}" aria-label="Delete">×</button>
+<div class="meta"><span class="chip">${t.cat}</span><span class="chip ${t.pri}">${t.pri}</span><select data-a="st" data-id="${t.id}">${opts(ST,t.status)}</select><span class="chip">${t.due?fmt(t.due)+(t.status==="Done"?"":" · "+diff(t.due)+"d"):"No date"}</span>${a[0]?`<span class="chip ${a[1]}">${a[0]}</span>`:""}</div></div>`}).join(""):'<div class="empty">No tasks here yet 🌸</div>'}</div>`}
+function weekV(){const m=add(today(),-((today().getDay()+6)%7)+wk*7),days=[...Array(7)].map((_,i)=>add(m,i));
+return `<div class="card row" style="justify-content:space-between"><button class="btn" data-a="wk" data-v="-1">‹ Prev</button><b>${fmt(iso(days[0]))} – ${fmt(iso(days[6]))}</b><button class="btn" data-a="wk" data-v="1">Next ›</button></div><div class="grid7">`+
+days.map(d=>{const L=S.tasks.filter(t=>t.due===iso(d)),n=L.filter(t=>t.status==="Done").length;
+return `<div class="card day${iso(d)===iso(today())?" now":""}"><h4>${d.toLocaleDateString(undefined,{weekday:"long"})}<br>${fmt(iso(d))}</h4>${L.map(t=>`<p>${t.status==="Done"?"✔":"○"} ${esc(t.title)}</p>`).join("")||'<p style="opacity:.5">—</p>'}<small>Done ${n} of ${L.length}</small></div>`}).join("")+"</div>"}
+function dashV(){const T=S.tasks,D=T.filter(t=>t.status==="Done").length,pct=T.length?D/T.length:0,open=T.filter(t=>t.status!=="Done");
+const od=open.filter(t=>t.due&&diff(t.due)<0).length,w=open.filter(t=>t.due&&diff(t.due)>=0&&diff(t.due)<=7).length,h=Math.round(pct*20);
+const K=[["Total tasks",T.length,"#708994"],["Completed",D,"#8DA9AF"],["In progress",T.filter(t=>t.status==="In Progress").length,"#B79CA7"],["Overdue",od,"#B8949F"],["Due in 7 days",w,"#9A8F94"],["Completion",Math.round(pct*100)+"%","#5F6573"]];
+const next=open.filter(t=>t.due).sort((a,b)=>a.due>b.due?1:-1).slice(0,6);
+return `<div class="kpis">${K.map(k=>`<div class="kpi"><b style="background:${k[2]}">${k[0]}</b><span>${k[1]}</span></div>`).join("")}</div>
+<div class="card hearts">${"♥".repeat(h)}${"♡".repeat(20-h)} ${Math.round(pct*100)}%</div>
+<div class="grid7" style="grid-template-columns:repeat(auto-fit,minmax(280px,1fr))"><div class="card"><b>By category</b>${CATS.map(c=>{const n=T.filter(t=>t.cat===c),d=n.filter(t=>t.status==="Done").length;return `<p style="margin:9px 0 3px;font-size:12px">${c} · ${d}/${n.length}</p><div class="bar"><i style="width:${n.length?d/n.length*100:0}%"></i></div>`}).join("")}</div>
+<div class="card"><b>By status</b>${ST.map(s=>`<p style="display:flex;justify-content:space-between;margin:9px 0"><span>${s}</span><b>${T.filter(t=>t.status===s).length}</b></p>`).join("")}<b>By priority</b>${PRI.map(s=>`<p style="display:flex;justify-content:space-between;margin:9px 0"><span class="chip ${s}">${s}</span><b>${open.filter(t=>t.pri===s).length} open</b></p>`).join("")}</div>
+<div class="card"><b>Upcoming deadlines</b>${next.map(t=>{const a=alert_(t);return `<p style="margin:10px 0">${esc(t.title)}<br><span class="chip">${fmt(t.due)}</span> <span class="chip ${a[1]}">${a[0]}</span></p>`}).join("")||'<div class="empty">All clear ✨</div>'}</div></div>`}
+function habV(){const n=new Date(),days=new Date(n.getFullYear(),n.getMonth()+1,0).getDate(),ym=n.getFullYear()+"-"+pad(n.getMonth()+1)+"-";
+return `<div class="card"><div class="row"><input class="t" id="nh" placeholder="Add a habit…"><button class="btn" data-a="addh">Add</button></div></div><div class="card hab"><b>${n.toLocaleDateString(undefined,{month:"long",year:"numeric"})}</b><table><tr><th></th>${[...Array(days)].map((_,i)=>`<th>${i+1}</th>`).join("")}<th>%</th><th></th></tr>
+${S.habits.map((h,r)=>{let c=0;const cells=[...Array(days)].map((_,i)=>{const k=ym+pad(i+1);if(h.d[k])c++;return `<td><input type="checkbox" data-a="hab" data-r="${r}" data-k="${k}"${h.d[k]?" checked":""}></td>`}).join("");
+return `<tr><td>${esc(h.n)}</td>${cells}<td><b>${Math.round(c/days*100)}%</b></td><td><button class="x" data-a="delh" data-r="${r}" aria-label="Delete habit">×</button></td></tr>`}).join("")}</table></div>`}
+const V={tasks:tasksV,week:weekV,dash:dashV,habits:habV},NAMES={tasks:"📝 Tasks",week:"📅 Week",dash:"📊 Dashboard",habits:"🌱 Habits"};
+function draw(){$("#nav").innerHTML=Object.keys(V).map(k=>`<button data-a="tab" data-v="${k}" class="${k===tab?"on":""}">${NAMES[k]}</button>`).join("");$("#app").innerHTML=V[tab]()}
+document.addEventListener("click",e=>{const b=e.target.closest("[data-a]");if(!b)return;const a=b.dataset.a,id=b.dataset.id,t=S.tasks.find(x=>x.id===id);
+if(a==="tab"){tab=b.dataset.v}else if(a==="wk"){wk+=+b.dataset.v}
+else if(a==="add"){const v=$("#nt").value.trim();if(!v)return;S.tasks.push({id:Math.random().toString(36).slice(2),title:v,cat:$("#nc").value,pri:$("#np").value,status:"Not Started",due:$("#nd").value});save()}
+else if(a==="del"){S.tasks=S.tasks.filter(x=>x.id!==id);save()}
+else if(a==="edit"){const v=prompt("Edit task",t.title);if(v&&v.trim()){t.title=v.trim();save()}}
+else if(a==="addh"){const v=$("#nh").value.trim();if(!v)return;S.habits.push({n:v,d:{}});save()}
+else if(a==="delh"){S.habits.splice(+b.dataset.r,1);save()}
+else return;draw()});
+document.addEventListener("change",e=>{const b=e.target.closest("[data-a]");if(!b)return;const a=b.dataset.a,t=S.tasks.find(x=>x.id===b.dataset.id);
+if(a==="chk"){t.status=b.checked?"Done":"Not Started";save()}else if(a==="st"){t.status=b.value;save()}else if(a==="flt"){flt=b.value}
+else if(a==="hab"){const h=S.habits[+b.dataset.r];b.checked?h.d[b.dataset.k]=1:delete h.d[b.dataset.k];save()}else return;draw()});
+draw();
+</script></body></html>
